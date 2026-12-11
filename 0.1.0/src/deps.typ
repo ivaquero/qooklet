@@ -1,5 +1,5 @@
 #import "@preview/hydra:0.6.3": hydra
-#import "@preview/codly:2.0.0": *
+#import "@preview/codly:2.0.0" as codly
 #import "@preview/theorion:0.6.0": *
 
 #let default-names = toml("config/names.toml")

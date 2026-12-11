@@ -109,15 +109,13 @@
 }
 
 #let code-block-style(body) = {
-  codly(
-    display-name: false,
+  show: codly.set_(radius: .5em)
+  show: codly.line-set_(
     fill: rgb("#F2F3F4"),
-    zebra-fill: none,
     inset: (x: .3em, y: .3em),
-    radius: .5em,
   )
-  show: codly-init.with()
-  body
+  show: codly.lang-set_(display-name: false)
+  codly.new(body)
 }
 
 #let bibx(bib, main: false) = {
