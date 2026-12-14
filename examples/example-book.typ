@@ -1,206 +1,195 @@
 #import "@local/qooklet:0.1.0": *
 
-#let example = toml("../0.1.0/src/config/info.toml").example
-#cover(example)
+// Metadata for the cover, the header/footer, and the language of the built-in
+// labels. A TOML dictionary works the same way: toml("info.toml").example
+#let info = (
+  title: "Qooklet Booklet",
+  author: "ivaquero",
+  header: "Qooklet Booklet",
+  footer: "Qooklet Example",
+  lang: "en",
+)
 
-#epigraph(info: example)[
-  By `epigraph()`, you can add a quote or a saying at the beginning of the book.
-]
-
-#preface(info: example)[
-
-  By `preface()`, you can add some information about the book.
-
-  This template is inspired by #link("https://github.com/ParaN3xus/haobook")[haobook]. The main difference is that `qooklet` does not provide side-note features like the ones that `haobook` builds with #link("https://github.com/nleanba/typst-marginalia")[marginalia].
-
-  This document serves both as a test document and a tutorial for the template. You can find the source code in `examples/example-book.typ`. The template is designed to be easy to customize for notes, short books, and scientific booklets.
-]
-
-#contents(depth: 2, info: example)
-
-#part-page("Specifications", info: example)
-
-#chapter(title: "Features", info: example)[
-
-In this chapter, I will show you the features of this template.
-
-= Builtin Styles
-
-The public structure helpers are:
-
-- Styles:
-  - `chapter(title: title, info: info)[body]`: Add a styled chapter.
-  - `appendix(title: title, info: info)[body]`: Add a styled appendix.
-  - `front-matter-style(body)`: Style for front matter pages.
-- Pages:
-  - `cover(info, date: datetime.today())`: Add a cover page to the document.
-  - `epigraph(info: info)[body]`: Add an epigraph page to the document.
-  - `preface(info: info)[body]`: Add a preface page to the document.
-  - `part-page(title, info: info)`: Add a part divider page to the document.
-  - `contents(depth: depth, info: info)`: Add a table of contents to the document.
-
-= Two Modes
-
-The default mode is note mode, when `cover()` is called the booklet mode will be activated.
-
-= Tweakable Config
-
-The `info` argument in `cover()`, `preface()`, `contents()`, `part-page()`, `chapter()`, and `appendix()` lets you customize document metadata through a TOML file. If you leave it unspecified, Qooklet uses the empty default metadata from `config/info.toml`.
-
-Read your info file like this:
-
-```typst
-#let info = toml("your path").key-you-like
-```
-
-The toml file should look like this
-
-```toml
-[key-you-like]
-    title = "Your Booklet Name"
-    author = "Your Name"
-    footer = "Some Info You Want to Show"
-    header = "Some Info You Want to Show"
-    lang = "en" # or "zh"
-```
-
-= Theorems
-
-The theorem environment is implemented by #link("https://github.com/OrangeX4/typst-theorion")[theorion].
-]
-
-#chapter(title: "Usage of the Template", info: example)[
-
-The template is designed to be easy to use. You can use it to create a booklet or a note with a beautiful layout.
-
-= Importing the Template
-
-To use the published template, import it from Typst Universe:
-
-```typ
-#import "@preview/qooklet:0.6.2": *
-```
-
-For local development, clone the repository to your `@local` workspace:
-
-- Linux：
-  - `$XDG_DATA_HOME/typst/packages/local`
-  - `~/.local/share/typst/packages/local`
-- macOS：`~/Library/Application\ Support/typst/packages/local`
-- Windows：`%APPDATA%/typst/packages/local`
-
-```typ
-#import "@local/qooklet:0.1.0": *
-```
-
-= Suggested Document Structure
-
-Overall, your document should be structured like this:
-
-```typ
-#import "@local/qooklet:0.1.0": *
-
-#let info = toml("../0.1.0/src/config/info.toml").example
-
-// add a cover
-#cover(info, date: datetime.today())
+// Calling cover() switches the document to booklet mode: B5 pages, chapter
+// title pages, part pages, and a book-style table of contents.
+#cover(info, date: datetime(year: 2026, month: 12, day: 14))
 
 #epigraph(info: info)[
-  // Add an epigraph to the document.
+  A typesetting system should be as easy as plain text, and as powerful as TeX.
 ]
 
 #preface(info: info)[
-  // Add a preface to the document.
+
+  This booklet is at the same time a demo and a regression test. Everything
+  shown here comes from the source in `examples/example-book.typ`.
+
+  Qooklet is inspired by #link("https://github.com/ParaN3xus/haobook")[haobook].
+  Unlike haobook it does not ship side notes, so the layout stays simple and
+  predictable for scientific notes and short books.
 ]
 
+// Booklet mode: depth 1 lists chapters and appendices, depth 2 also lists
+// first-level headings.
 #contents(depth: 2, info: info)
 
-#part-page("Main Text", info: info)
+#part-page("Guide", info: info)
 
-// body
-#chapter(
-  title: "Chapter Title 1",
-  info: info,
-)[
-  ...
+#chapter(title: "Two Modes", info: info)[
+
+  The default is note mode, meant for a single chapter or a set of lecture notes.
+  Calling `cover()` activates booklet mode for the rest of the document.
+
+  = Built-in helpers
+
+  - Structure: `cover()`, `epigraph()`, `preface()`, `contents()`, `part-page()`.
+  - Content: `chapter()` and `appendix()` style one chapter, including page
+    layout, numbering, and references.
+  - `chapter-style()` and `appendix-style()` are kept for documents that prefer
+    `#show` rules.
+
+  = Numbering
+
+  Equations, figures, tables, and theorem blocks are numbered per chapter, and
+  `@label` references add the localized prefix automatically (Eq., Figure, Table,
+  Section).
+
+  #tip[
+    In note mode the page is A4 and chapters have no title page. In booklet mode
+    the page is B5 (`paper.booklet` in `styles.toml`) and every chapter starts on
+    an odd page.
+  ]
 ]
 
-#chapter(
-  title: "Chapter Title 2",
-  info: info,
-)[
-  ...
+#chapter(title: "Configuration", info: info)[
+
+  Most helpers share three arguments: `info` for metadata, `names` for localized
+  labels, and `styles` for sizes, spacing, and fonts. All of them have defaults,
+  so a document can ignore them entirely.
+
+  = Document info
+
+  The keys are `title`, `author`, `header`, `footer`, and `lang`:
+
+  ```toml
+  [example]
+  title  = "Your Booklet Name"
+  author = "Your Name"
+  header = ""
+  footer = "Footer Text"
+  lang   = "en" # "en" or "zh"
+  ```
+
+  = Localized names
+
+  English and Chinese labels ship with the package. To add a language, pass a
+  dictionary with the same shape:
+
+  ```toml
+  [sections.fr]
+  preface = "Préface"
+  chapter = "Chapitre"
+  content = "Table des matières"
+  appendix = "Annexe"
+  bibliography = "Bibliographie"
+
+  [blocks.fr]
+  algorithm = "Algorithme"
+  table = "Tableau"
+  figure = "Figure"
+  equation = " Eq. "
+  rule = "Règle"
+  law = "Loi"
+  ```
+
+  = Visual styles
+
+  `styles.toml` groups keys under `paper`, `spaces`, `sizes`, and `fonts.<lang>`.
+  Font values are fallback lists, so you can add the fonts of your platform
+  without editing the template:
+
+  ```toml
+  [fonts.zh]
+  chapter = ["KaiTi", "Kaiti SC", "STKaiti"]
+  context = ["SimSun", "Songti SC"]
+  ```
+
+  #note[
+    A font Typst cannot find only produces an "unknown font family" warning, then
+    falls back to the default font. List an installed font first to silence it.
+  ]
 ]
 
-// appendix
-#part-page("Appendix", info: info)
+#chapter(title: "Content Examples", info: info)[
 
-#appendix(
-  title: "Appendix Title 1",
-  info: info,
-)[
-  ...
-]
+  = Theorems
 
-#appendix(
-  title: "Appendix Title 2",
-  info: info,
-)[
-  ...
-]
-```
-]
+  Theorem environments come from
+  #link("https://github.com/OrangeX4/typst-theorion")[theorion]: `definition`,
+  `theorem`, `lemma`, `corollary`, `proof`, and `remark`, plus the `tip`, `note`,
+  `warning`, `caution`, and `quote` callouts.
 
-#chapter(title: "Some Examples", info: example)[
+  #theorem(title: "Bellman optimality")[
 
-= Bellman Equation
+    The optimal value function $v^*(s)$ satisfies @boe.
+  ] <thm-bellman>
 
-#definition(title: "Bellman Equation")[
+  @thm-bellman is proved by backward induction.
 
-  ...
+  #proof[
+    Sketch: move the maximization inside the expectation, then iterate.
+  ]
+
+  = Equations
+
+  #definition(title: "Bellman Equation")[
+
+    ...
+
+    $
+      text(v_π (s), fill: #rgb("#ff0000")) & = 𝔼[R_(t+1)|S_t = s] + γ 𝔼[G_(t+1)|S_t = s], \
+                                           & = ∑_(a ∈ 𝒜) π(a|s) ∑_(r ∈ ℛ) p(r|s,a) +
+                                             γ ∑_(a ∈ 𝒜) π(a|s) ∑_(s^′ ∈ 𝒮) p(s^′|s,a) v_π (s^′) \
+                                           & = ∑_(a ∈ 𝒜) π(a|s) [∑_(r ∈ ℛ) p(r|s,a) r +
+                                               γ ∑_(s^′ ∈ 𝒮) p(s^′|s,a) text(v_π (s^′), fill: #rgb("#ff0000"))], ∀s ∈ 𝒮
+    $ <bellman>
+  ]
+
+  By @bellman, the recursion expands into the optimality form:
 
   $
-    text(v_π (s), fill: #rgb("#ff0000")) & = 𝔼[R_(t+1)|S_t = s] + γ 𝔼[G_(t+1)|S_t = s], \
-                                         & = ∑_(a ∈ 𝒜) π(a|s) ∑_(r ∈ ℛ) p(r|s,a) +
-                                           γ ∑_(a ∈ 𝒜) π(a|s) ∑_(s^′ ∈ 𝒮) p(s^′|s,a) v_π (s^′) \
-                                         & = ∑_(a ∈ 𝒜) π(a|s) [∑_(r ∈ ℛ) p(r|s,a) r +
-                                             γ ∑_(s^′ ∈ 𝒮) p(s^′|s,a) text(v_π (s^′), fill: #rgb("#ff0000"))], ∀s ∈ 𝒮
-  $ <bellman>
+    v(s) & = max_(π(s) ∈ ∏(s)) ∑_(a ∈ 𝒜) π(a|s)(∑_(r ∈ ℛ) p(r|s, a) r + γ ∑_(s^′ ∈ 𝒮) p(s^′|s, a) v(s^′)), quad & ∀s ∈ 𝒮 \
+         & = max_(π(s) ∈ ∏(s)) ∑_(a ∈ 𝒜) π(a|s) q(s, a), quad                                                   & ∀s ∈ 𝒮
+  $ <boe>
+
+  = Tables from CSV
+
+  ```typst
+  #let csv1 = csv("islands.csv")
+  #figure(
+    tableq(csv1, 9, inset: 0.31em),
+    caption: "Geographic Info of Islands",
+    supplement: "Table",
+    kind: table,
+  )
+  ```
+
+  #let csv1 = csv("islands.csv")
+  #figure(
+    tableq(csv1, 9, inset: 0.31em),
+    caption: "Geographic Info of Islands",
+    supplement: "Table",
+    kind: table,
+  ) <islands>
+
+  @islands uses `tableq()`, the built-in three-line table style. `code()` does the
+  same job for a string or for the content of another file:
+
+  #code("typst compile example-book.typ example-book.pdf", lang: "bash")
 ]
 
-= Bellman Optimal Equation
+#part-page("Appendix", info: info)
 
-By Eq. @bellman,...
+#appendix(title: "References", info: info)[
 
-$
-  v(s) & = max_(π(s) ∈ ∏(s)) ∑_(a ∈ 𝒜) π(a|s)(∑_(r ∈ ℛ) p(r|s, a) r + γ ∑_(s^′ ∈ 𝒮) p(s^′|s, a) v(s^′)), quad & ∀s ∈ 𝒮 \
-       & = max_(π(s) ∈ ∏(s)) ∑_(a ∈ 𝒜) π(a|s) q(s, a), quad                                                   & ∀s ∈ 𝒮
-$ <boe>
-
-= Case: Shortest Path of Islands
-
-```typst
-#let csv1 = csv("islands.csv")
-#figure(
-  tableq(csv1, 9, inset: 0.31em),
-  caption: "Geographic Info of Islands",
-  supplement: "Table",
-  kind: table,
-)
-```
-
-#let csv1 = csv("islands.csv")
-#figure(
-  tableq(csv1, 9, inset: 0.31em),
-  caption: "Geographic Info of Islands",
-  supplement: "Table",
-  kind: table,
-)
-]
-
-#part-page("Appendix", info: example)
-
-#appendix(title: "Bibliography", info: example)[
-
-#bibliography("bib.bib", title: none)
+  #bibliography("bib.bib", title: none)
 ]

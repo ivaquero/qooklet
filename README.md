@@ -54,313 +54,206 @@ Then import the local package:
 
 The local package keeps the version at `0.1.0` for development convenience.
 
-## Quick Start
+## First document
 
-### Note Mode
-
-Use note mode when you only need a chapter-based document without cover pages or
-front matter.
+Copy this into `main.typ` and run `typst compile main.typ main.pdf` — it is a
+complete note-mode document:
 
 ```typst
 #import "@preview/qooklet:0.7.2": *
 
 #let info = (
-  title: "Qooklet Note",
+  title: "My Note",
   author: "Your Name",
-  footer: "Qooklet Note",
-  header: "",
-  lang: "en",
+  header: "Course Name",   // left header, "" to hide
+  footer: "My Note",       // right footer, page number is automatic
+  lang: "en",              // "en" or "zh"
 )
 
-#chapter(
-  title: "Bellman Equation",
-  info: info,
-)[
+#chapter(title: "Bellman Equation", info: info)[
 
-= Bellman Equation
+= Bellman Equation <bellman-sec>
 
-Your content starts here.
+The value function obeys @bellman.
+
+$
+  v_π(s) = 𝔼[R_(t+1) | S_t = s] + γ 𝔼[G_(t+1) | S_t = s]
+$ <bellman>
+
+#tip[ `@label` references pick up localized prefixes automatically. ]
 ]
 ```
 
-![Note mode example](https://github.com/ivaquero/qooklet/blob/34a163c/example.png)
+`#chapter()` takes the body as its last argument, adds the chapter title, the
+running header, and the numbering for everything inside it.
 
-### Booklet Mode
+![Note mode](example.png)
 
-Calling `cover()` switches the document to booklet mode.
+## Booklet mode
+
+Calling `cover()` switches the rest of the document to booklet mode. A typical
+structure:
 
 ```typst
 #import "@preview/qooklet:0.7.2": *
-
-#let info = (
-  title: "Qooklet Booklet",
-  author: "Your Name",
-  footer: "Qooklet Booklet",
-  header: "",
-  lang: "en",
-)
+#let info = (title: "My Booklet", author: "Your Name", header: "",
+             footer: "My Booklet", lang: "en")
 
 #cover(info, date: datetime.today())
-
-#epigraph(info: info)[
-  A short quote or motto.
-]
-
-#preface(info: info)[
-  Preface content.
-]
-
+#epigraph(info: info)[ A quote for the opening page. ]
+#preface(info: info)[ Why this book exists. ]
 #contents(depth: 2, info: info)
 
 #part-page("Main Text", info: info)
-
-#chapter(
-  title: "First Chapter",
-  info: info,
-)[
-
-= First Section
-
-Chapter content.
-]
+#chapter(title: "First Chapter", info: info)[ = First Section ... ]
+#chapter(title: "Second Chapter", info: info)[ ... ]
 
 #part-page("Appendix", info: info)
-
-#appendix(
-  title: "Supplementary Material",
-  info: info,
-)[
-
-= Additional Notes
-
-Appendix content.
-]
+#appendix(title: "Proofs", info: info)[ ... ]
+#appendix(title: "References", info: info)[ #bibliography("refs.bib", title: none) ]
 ```
 
-![Booklet mode example](https://github.com/ivaquero/qooklet/blob/34a163c/example-book.png)
+Pages are B5, every chapter starts on an odd page with a title page, and page
+numbering restarts at the first chapter so the front matter stays unnumbered.
+
+![Booklet mode](example-book.png)
+
+## What you get inside a chapter
+
+| Need | Write | Result |
+| --- | --- | --- |
+| Section | `= Title` / `== Title` | note mode: `1.`, `1.1` · booklet mode: `1.1`, `1.1.1` (levels 1–2) |
+| Equation | `$ ... $ <eq>` | `(1.2)`; `@eq` → “Eq. (1.2)” |
+| Figure / table | `#figure(...) <f>` | `@f` → “Figure 1”, “Table 1” |
+| CSV table | `#tableq(csv("d.csv"), 9)` | centered three-line table |
+| Theorems | `#definition(title: "...")[...]`, `#theorem(...)`, `#lemma`, `#corollary`, `#proof`, `#remark` | numbered blocks from theorion |
+| Callouts | `#tip[...]`, `#note[...]`, `#warning[...]`, `#caution[...]`, `#quote[...]` | colored side-bar blocks |
+| Code | a fenced block, or `#code(read("x.yml"), lang: "yaml")` | styled block with line numbers |
+| Chinese | `lang: "zh"` in `info` | 前言 / 章节 / 附录 labels, 式 / 图 / 表 prefixes, paragraph indent |
 
 ## Configuration
 
-Most public functions accept `info`, `styles`, or `names` arguments. The default
-values are loaded from `0.1.0/config`.
+Most helpers accept `info`, `names`, and `styles`. All three have defaults, so a
+document can ignore them; each one is also available as `default-info`,
+`default-names`, and `default-styles`.
 
-### Document Info
+**`info`** — metadata and language: `title`, `author`, `header`, `footer`, `lang`.
+Pass a dictionary (as above) or read it from your own file:
+`#let info = toml("config/info.toml").example`.
 
-`info` controls metadata and language. It is commonly passed to `cover()`,
-`preface()`, `contents()`, `part-page()`, `chapter()`, and `appendix()`.
-
-```typst
-#let info = toml("config/info.toml").example
-```
-
-```toml
-[example]
-    title = "Your Booklet Name"
-    author = "Your Name"
-    footer = "Footer Text"
-    header = "Header Text"
-    lang = "en" # "en" or "zh" by default
-```
-
-### Localized Names
-
-Qooklet includes English and Chinese labels by default. Add another language by
-creating a compatible names table and passing it to the style functions.
+**`names`** — labels for sections and blocks. English and Chinese ship with the
+package; add another language by passing a dictionary with the same shape:
 
 ```toml
 [sections.fr]
-    preface = "Préface"
-    chapter = "Chapitre"
-    content = "Table des matières"
-    appendix = "Annexe"
-    bibliography = "Bibliographie"
+preface = "Préface"
+chapter = "Chapitre"
+content = "Table des matières"
+appendix = "Annexe"
+bibliography = "Bibliographie"
 
 [blocks.fr]
-    algorithm = "Algorithme"
-    table = "Tableau"
-    figure = "Figure"
-    equation = " Eq. "
-    rule = "Règle"
-    law = "Loi"
+algorithm = "Algorithme"
+table = "Tableau"
+figure = "Figure"
+equation = " Eq. "
+rule = "Règle"
+law = "Loi"
 ```
+
+**`styles`** — page size, spacing, type sizes, and fonts, grouped as `paper`
+(`note`, `booklet`), `spaces` (`par-indent`, `par-leading`, `par-spacing`,
+`list-indent`, `block-above`, `block-below`, `contents-indent`, in `em`), `sizes`
+(in `pt`), and `fonts.<lang>`. The font roles are `chapter`, `chapter-index`,
+`cover`, `author`, `date`, `math`, `epigraph`, `preface`, `contents`, `part`,
+`context`, and each one is a fallback list. See
+[`src/config/styles.toml`](0.1.0/src/config/styles.toml) for the defaults.
+
+Override a single value without copying the whole file:
 
 ```typst
-#let info = toml("config/info.toml").example
-#let names = toml("config/names.toml")
-
-#chapter(
-  title: "Chapitre 1",
-  info: info,
-  names: names,
-)[
-  ...
-]
-```
-
-Make sure `info.lang` matches a language key in `names` and `styles`.
-
-### Visual Styles
-
-`styles` controls page sizes, spacing, font sizes, and font families. The font
-platform can be `windows` or `macos`; any other value fails fast. The default is
-Windows. On macOS, compile with `--input qooklet-font-platform=macos` to prefer
-macOS system fonts.
-
-```toml
-[paper]
-    note = "a4"
-    booklet = "iso-b5"
-
-[spaces]
-    par-indent = 2
-    par-leading = 1
-    par-spacing = 1
-    list-indent = 1.2
-    block-above = 1
-    block-below = 1
-    contents-indent = 1.2
-
-[sizes]
-    chapter = 24
-    chapter-index = 50
-    cover = 36
-    author = 24
-    date = 18
-    epigraph = 16
-    preface = 22
-    contents = 22
-    part = 36
-    heading-1 = 16
-    heading-2 = 14
-    heading-3 = 12
-    heading-4 = 10.5
-    context = 10.5
-    header = 8
-    footer = 8
-
-font-platform = "windows"
-
-[font-roles.en]
-    default = "text"
-    chapter = "display"
-    context = "text"
-    math = "latin"
-
-[font-roles.zh]
-    default = "cjk-song"
-    chapter = "cjk-kai"
-    context = "cjk-song"
-    math = "cjk-kai"
-
-[font-roles.cjk-latin]
-    default = "latin"
-
-[fonts.macos]
-    display = "Palatino"
-    text = "Georgia"
-    latin = "Times New Roman"
-    cjk-kai = "Kaiti SC"
-    cjk-song = "Songti SC"
-
-[fonts.windows]
-    display = "Palatino Linotype"
-    text = "Georgia"
-    latin = "Times New Roman"
-    cjk-kai = "KaiTi"
-    cjk-song = "SimSun"
-```
-
-See `0.1.0/src/config/styles.toml` for all available roles.
-
-```typst
-#let styles = toml("config/styles.toml")
-
-#chapter(
-  title: "Custom Styled Chapter",
-  styles: styles,
-)[
-  ...
-]
-```
-
-## API Reference
-
-### Structure
-
-- `cover(info, date: datetime.today(), styles: default-styles)`: creates a cover
-  page and activates booklet mode.
-- `epigraph(info: default-info, styles: default-styles)[body]`: creates an
-  epigraph page.
-- `preface(info: default-info, styles: default-styles, names: default-names)[body]`:
-  creates a preface page.
-- `contents(depth: 1, info: default-info, styles: default-styles)`: creates a
-  table of contents. In note mode, `depth: 1` lists first-level headings and
-  `depth: 2` also lists second-level headings. In booklet mode, `depth: 1` lists
-  chapter and appendix titles, and `depth: 2` also lists first-level headings.
-- `part-page(title, info: default-info, styles: default-styles)`: creates a part
-  divider page.
-
-### Styles
-
-- `chapter(title: "", info: default-info, styles: default-styles, names: default-names, outline-on: false, heading-depth: 3)[body]`:
-  applies chapter layout, headers, footers, heading styles, numbering, references,
-  and theorem styling.
-- `appendix(...)`: same as `chapter()`, but uses appendix numbering.
-- `chapter-style(...)` and `appendix-style(...)`: compatibility helpers for older
-  documents. They use a safer, limited style path for repeated `#show` rules.
-  Prefer `chapter()` and `appendix()` for full styling in new multi-chapter
-  documents.
-- `front-matter-style(styles: default-styles)[body]`: styles front matter pages.
-- `cover-style(styles: default-styles)[body]`: applies cover/booklet page style.
-- `contents-style(depth: 1, lang: "en", names: default-names, styles: default-styles)[body]`:
-  lower-level table-of-contents style helper.
-
-### Tables
-
-`tableq(data, k, inset: 0.3em, stroke-color: rgb("000"))` renders flattened CSV
-data as a centered table using Qooklet's three-line style.
-
-```typst
-#let data = csv("data.csv")
-
-#figure(
-  tableq(data, 5, inset: 0.31em),
-  caption: "Dataset Summary",
-  supplement: "Table",
-  kind: table,
+#let styles = (
+  ..default-styles,
+  paper: (..default-styles.paper, note: "a5"),
+  sizes: (..default-styles.sizes, chapter: 20),
+  fonts: (en: (..default-styles.fonts.en, chapter: "Georgia")),
 )
+
+#chapter(title: "Custom", info: info, styles: styles)[ ... ]
 ```
 
-Available stroke helpers:
-
-- `table-three-line(stroke-color)`: three-line table style.
-- `table-no-left-right(stroke-color)`: grid style without left and right borders.
-
-Use the stroke helpers directly with Typst's built-in `table` when you need more
-control than `tableq()` exposes.
-
-### Code Blocks
-
-`code(text, lang: "python", breakable: true, width: 100%)` renders a styled raw
-code block from a string.
-
-```typst
-#let compose = read("docker-compose.yml")
-#code(compose, lang: "yaml")
-```
+Keep `info.lang` in sync with a key that exists in `names` and `styles`.
 
 ## Examples
 
-- [`examples/example.typ`](https://github.com/ivaquero/qooklet/blob/34a163c/examples/example.typ): a compact note-mode example.
-- [`examples/example-book.typ`](https://github.com/ivaquero/qooklet/blob/34a163c/examples/example-book.typ): a booklet-mode
-  tutorial and regression example.
+| File | Shows |
+| --- | --- |
+| [`examples/example.typ`](examples/example.typ) | note mode: sections, theorems, references, CSV table, callouts, code |
+| [`examples/example-book.typ`](examples/example-book.typ) | booklet mode: cover, epigraph, preface, contents, parts, chapters, appendix, bibliography, configuration |
+
+Run them from a checkout (they import `@local/qooklet:0.1.0`):
+
+```bash
+cd examples
+typst compile example.typ      example.pdf
+typst compile example-book.typ example-book.pdf
+```
+
+## API reference
+
+**Structure**
+
+- `cover(info, date: datetime.today(), styles: default-styles)` — cover page;
+  activates booklet mode from this point on. `date: none` hides the date.
+- `epigraph(info:, styles:)[body]` — opening quote page.
+- `preface(info:, styles:, names:)[body]` — preface page, signed with `info.author`.
+- `contents(depth: 1, info:, styles:)` — table of contents. Note mode: `1` lists
+  level-1 headings, `2` adds level 2. Booklet mode: `1` lists chapters and
+  appendices, `2` adds level-1 headings. `depth` is `1` or `2`.
+- `part-page(title, info:, styles:)` — part divider page.
+
+**Chapter**
+
+- `chapter(title: "", info:, styles:, names:, outline-on: false, heading-depth: 3)[body]`
+  — full chapter styling: page layout, header/footer, heading and equation
+  numbering, reference formatting, theorem and code styling. `outline-on: true`
+  prints a two-level mini outline for the chapter.
+- `appendix(...)` — same as `chapter()`, with letters (`A`, `A.1`, …).
+- `chapter-img(img, title: "")` — anchors an image to the bottom-right corner of
+  the current page, typically a chapter title page.
+- `chapter-style(...)`, `appendix-style(...)` — the same engine for `#show` rules
+  (`#show: chapter-style.with(title: "...", info: info)`), with `format-refs` and
+  `full-style` off. Prefer `chapter()` / `appendix()` for new documents.
+- `front-matter-style(styles:)[body]`, `cover-style(styles:)[body]`,
+  `contents-style(body, depth: 1, lang: "en", names:, styles:)` — lower-level
+  building blocks.
+
+**Tables, code, math**
+
+- `tableq(data, k, inset: 0.3em, stroke-color: rgb("000"))` — `data` as returned
+  by `csv()`, `k` columns.
+- `table-three-line(color)`, `table-no-left-right(color)` — stroke rules for
+  Typst's own `table()` when you need full control.
+- `code(text, lang: "python", breakable: true, width: 100%)` — styled block from a
+  string.
+- `ctext(label, size: .8em, lang: "zh", ..options)` — CJK text inside a formula,
+  using the configured math font.
+- `bibx(bib, main: false)` — register a bibliography source; the entry marked
+  `main: true` wins, otherwise the first one renders.
+- Numbering helpers (`equation-numbering`, `heading-numbering-at`, `ref-style`,
+  `figure-supplement-style`, `code-block-style`) are exported for custom styles.
+
+## Notes
+
+- If a font is missing, Typst prints `unknown font family` and falls back to the
+  default font. Put an installed family first in `styles.fonts.<lang>`.
+- `quote` refers to the theorion callout, not Typst's built-in `quote`.
+- Booklet mode is driven by document state, so `cover()` must appear before the
+  content that should be laid out as a book.
 
 ## Credits
 
-Qooklet is inspired by
-[haobook](https://github.com/ParaN3xus/haobook) by @ParaN3xus.
-
-Thanks also to the creators of
-[hydra](https://github.com/tingerrr/hydra),
+Inspired by [haobook](https://github.com/ParaN3xus/haobook) by @ParaN3xus. Thanks
+to the authors of [hydra](https://github.com/tingerrr/hydra),
 [codly](https://github.com/Dherse/codly), and
 [theorion](https://github.com/OrangeX4/typst-theorion).
